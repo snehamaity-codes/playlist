@@ -1,12 +1,12 @@
 # Sneha's Playlist of the Week
 
-I like music, so here is my music taste — no algorithms, just songs I keep coming back to every week.
+I like music, so here is my music taste. A website around what songs I like and what songs I have been listening up to. 
 
 ## What's Inside
 
 - **Home (`index.html`)** — This week's crate, the Crate Catcher mini-game, **Inside This Crate**, and the endless **All time collection** card wheel.
 - **Archive (`archive.html`)** & **Week View (`week.html`)** — Past weekly crates with interactive vinyl-sleeve stacks.
-- **About (`about.html`)** — A little note about me and the quotes I live by.
+- **About (`about.html`)**- About me, Sneha. 
 
 ## Run Locally
 
