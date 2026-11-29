@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Playlist of the Week — Design Tokens
+   Maroon, Cream & Electric Lime tactile vinyl-sleeve system
+   ========================================================================== */
+
+:root {
+  /* Core palette */
+  --maroon-900: #240810;
+  --maroon-700: #4A0F1E;
+  --maroon-500: #721C32;
+  --lime: #D9FF3F;
+  --cream: #F3E9D6;
+  --ink: #12040A;
+
+  /* Derived / semantic aliases */
+  --bg-page: var(--maroon-900);
+  --bg-panel: var(--maroon-700);
+  --bg-hover: var(--maroon-500);
+  --bg-card: var(--cream);
+  --text-main: var(--cream);
+  --text-muted: rgba(243, 233, 214, 0.74);
+  --text-on-light: var(--ink);
+  --text-on-accent: var(--ink);
+  --accent: var(--lime);
+
+  /* Typography */
+  --font-display: 'Dela Gothic One', 'Arial Black', Impact, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Type scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.85rem, 3.6vw, 2.85rem);
+  --text-3xl: clamp(2.35rem, 5.2vw, 4rem);
+
+  /* Borders & Radii */
+  --border-width: 3px;
+  --border-card: var(--border-width) solid var(--ink);
+  --border-panel: var(--border-width) solid var(--lime);
+  --radius-card: 14px;
+  --radius-panel: 14px;
+  --radius-pill: 999px;
+
+  /* Hard offset shadows (no blur) */
+  --shadow-lime: 6px 6px 0 var(--lime);
+  --shadow-lime-sm: 4px 4px 0 var(--lime);
+  --shadow-ink: 6px 6px 0 var(--ink);
+  --shadow-ink-sm: 4px 4px 0 var(--ink);
+  --shadow-ink-lg: 10px 10px 0 var(--ink);
+
+  /* Spacing & Layout */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --container-max: 1120px;
+  --card-width: min(320px, 84vw);
+  --card-height: 430px;
+
+  /* Motion */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-med: 240ms;
+}
