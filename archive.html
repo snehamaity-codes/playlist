@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archive — Sneha's Playlist of the Week</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body id="top" data-page="archive">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-wordmark">SNEHA'S PLAYLIST <span>OF THE WEEK</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="archive.html">Archive</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+
+      <a id="header-week-pill" class="week-pill" href="index.html">
+        <span class="week-pill-dot" aria-hidden="true"></span>
+        <span class="week-pill__label">WEEK 48</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="page-header">
+        <span class="week-eyebrow">Past Crates</span>
+        <h1 class="page-header__title">THE <span>ARCHIVE</span></h1>
+        <p class="page-header__desc">
+          Every past week stays stacked right here. Pick any crate to load its full vinyl-sleeve stack and liner note.
+        </p>
+      </div>
+
+      <section id="archive-list" class="archive-list" aria-label="Past weekly playlists"></section>
+    </div>
+  </main>
+
+  <script src="data/weeks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

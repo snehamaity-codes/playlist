@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Crate Spill! | Sneha's Playlist of the Week</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body id="top" data-page="404">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-wordmark">SNEHA'S PLAYLIST <span>OF THE WEEK</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="archive.html">Archive</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+
+      <a id="header-week-pill" class="week-pill" href="index.html">
+        <span class="week-pill-dot" aria-hidden="true"></span>
+        <span class="week-pill__label">WEEK 48</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="error-layout" aria-label="Page not found">
+        <div class="error-copy">
+          <span class="week-eyebrow">Side C // Missing Track</span>
+          <h1 class="error-code">404</h1>
+          <p class="week-subtitle">
+            That groove slipped right off the turntable. Catch the falling 45s before they hit the floor, or head back to this week's stack.
+          </p>
+          <div class="week-nav-row">
+            <a class="btn-pill" href="index.html">Back to This Week →</a>
+            <a class="btn-pill btn-pill--secondary" href="archive.html">Browse Archive</a>
+          </div>
+        </div>
+
+        <div class="crate-game">
+          <div class="crate-game__hud">
+            <span>Crate Catcher</span>
+            <span>Score: <strong id="crate-score" class="crate-game__score">0</strong></span>
+            <span>Best: <strong id="crate-best" class="crate-game__score">0</strong></span>
+          </div>
+          <div id="crate-arena" class="crate-game__arena" aria-label="Crate Catcher mini-game">
+            <div id="crate-basket" class="crate-basket"></div>
+            <div id="crate-overlay" class="crate-game__overlay">
+              <p data-game-msg>Move your pointer or finger across the box to catch falling vinyl.</p>
+              <button id="crate-start" class="btn-pill" type="button">Start Catching</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="data/weeks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

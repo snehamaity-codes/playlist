@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week — Sneha's Playlist of the Week</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body id="top" data-page="week">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-wordmark">SNEHA'S PLAYLIST <span>OF THE WEEK</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="archive.html">Archive</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+
+      <a id="header-week-pill" class="week-pill" href="index.html">
+        <span class="week-pill-dot" aria-hidden="true"></span>
+        <span class="week-pill__label">WEEK 48</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section id="week-content" class="week-layout" aria-label="Requested week playlist stack">
+        <div class="week-intro">
+          <span id="week-eyebrow" class="week-eyebrow">Loading week…</span>
+          <h1 class="week-title">
+            CRATE <span id="week-title-number">WEEK</span>
+          </h1>
+          <p class="week-subtitle">
+            Flick through this week's sleeves or open any track in your player.
+          </p>
+
+          <aside class="note-sticker" aria-label="Weekly liner note">
+            <span id="week-dates" class="note-sticker__kicker">Liner Note</span>
+            <p id="week-note" class="note-sticker__text"></p>
+          </aside>
+
+          <div class="week-nav-row">
+            <a id="nav-newer-week" class="btn-pill btn-pill--secondary" href="#" hidden>← Newer</a>
+            <a id="nav-older-week" class="btn-pill btn-pill--secondary" href="#" hidden>Older →</a>
+            <a class="btn-pill btn-pill--ghost" href="archive.html">All Weeks</a>
+          </div>
+        </div>
+
+        <div class="stack-stage">
+          <div
+            id="card-stack"
+            class="card-stack"
+            tabindex="0"
+            role="region"
+            aria-label="Interactive vinyl sleeve card stack. Drag front card or use arrow keys."
+          ></div>
+
+          <div class="stack-controls">
+            <button id="btn-shuffle" class="btn-pill btn-pill--secondary" type="button">Shuffle</button>
+            <span id="stack-counter" class="stack-counter" aria-live="polite">1 / 1</span>
+            <button id="btn-next" class="btn-pill" type="button">Next →</button>
+          </div>
+          <p class="stack-tip">Tip: Flick the front card or press Space / Arrow keys</p>
+        </div>
+      </section>
+
+      <section class="tracklist-panel" aria-label="Tracklist index">
+        <div class="tracklist-panel__header">
+          <h2 class="tracklist-panel__title">Inside This Crate</h2>
+          <button id="sfx-toggle" class="btn-pill btn-pill--ghost" type="button" aria-pressed="false">SFX: OFF</button>
+        </div>
+        <div id="tracklist-grid" class="tracklist-grid"></div>
+      </section>
+
+      <section id="week-missing" class="about-panel" hidden>
+        <h2>Week Not Found</h2>
+        <p data-missing-msg>That week isn't in the crate.</p>
+        <div>
+          <a class="btn-pill" href="archive.html">Back to Archive →</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="data/weeks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

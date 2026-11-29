@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sneha's Playlist of the Week — Vinyl Stack</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css?v=4">
+  <link rel="stylesheet" href="css/pages.css?v=4">
+</head>
+
+<body id="top" data-page="home">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-wordmark">SNEHA'S PLAYLIST <span>OF THE WEEK</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="archive.html">Archive</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+
+      <a id="header-week-pill" class="week-pill" href="week.html?w=48">
+        <span class="week-pill-dot" aria-hidden="true"></span>
+        <span class="week-pill__label">WEEK 48</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section id="week-content" class="week-layout" aria-label="This week's playlist stack">
+        <div class="week-intro">
+          <span id="week-eyebrow" class="week-eyebrow">Loading crate…</span>
+          <h1 class="week-title">
+            SPINNING <span id="week-title-number">WEEK 48</span>
+          </h1>
+          <p class="week-subtitle">
+            I am not sure what the world would have been like without music in it.
+          </p>
+
+          <aside class="note-sticker" aria-label="Weekly liner note">
+            <span id="week-dates" class="note-sticker__kicker">Liner Note</span>
+            <p id="week-note" class="note-sticker__text"></p>
+          </aside>
+
+          <div class="week-nav-row">
+            <a class="btn-pill btn-pill--secondary" href="archive.html">Browse Archive →</a>
+            <a id="nav-older-week" class="btn-pill btn-pill--ghost" href="#" hidden>Older Week →</a>
+          </div>
+        </div>
+
+        <div id="crate-game" class="crate-game">
+          <div class="crate-game__hud">
+            <span>Crate Catcher</span>
+            <span>Score: <strong id="crate-score" class="crate-game__score">0</strong></span>
+            <span>Best: <strong id="crate-best" class="crate-game__score">0</strong></span>
+          </div>
+          <div id="crate-arena" class="crate-game__arena" aria-label="Crate Catcher mini-game">
+            <div id="crate-basket" class="crate-basket"></div>
+            <div id="crate-overlay" class="crate-game__overlay">
+              <p data-game-msg>Move your pointer or finger across the box to catch falling vinyl.</p>
+              <button id="crate-start" class="btn-pill" type="button">Start Catching</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tracklist-panel" aria-label="Tracklist index">
+        <div class="tracklist-panel__header">
+          <h2 class="tracklist-panel__title">Inside This Crate</h2>
+          <button id="sfx-toggle" class="btn-pill btn-pill--ghost" type="button" aria-pressed="false">SFX: OFF</button>
+        </div>
+        <div id="tracklist-grid" class="tracklist-grid"></div>
+      </section>
+
+      <section id="week-missing" class="about-panel" hidden>
+        <h2>Empty Crate</h2>
+        <p data-missing-msg>No playlist weeks were found in data/weeks.js.</p>
+      </section>
+    </div>
+
+    <div class="tape" aria-hidden="true">
+      <div class="tape__track" id="tape-track"></div>
+    </div>
+
+    <div class="container home-extra">
+      <section class="wheel-section" aria-label="All time collection rotating card wheel">
+        <div class="wheel-head">
+          <h2 class="wheel-title">All time collection</h2>
+          <p class="wheel-hint">Move your cursor across the wheel to turn it. On a phone, swipe. Click a side card to
+            bring it forward.</p>
+        </div>
+        <div id="wheel" class="wheel" tabindex="0" role="region"
+          aria-label="Rotating song cards. Use left and right arrow keys."></div>
+        <div class="wheel-controls">
+          <button id="wheel-prev" class="btn-pill btn-pill--secondary" type="button">← Prev</button>
+          <span id="wheel-now" class="wheel-now" aria-live="polite"></span>
+          <button id="wheel-next" class="btn-pill" type="button">Next →</button>
+        </div>
+      </section>
+
+      <section class="how" aria-label="How this crate works">
+        <h2 class="how__title">How this crate works</h2>
+        <ol class="how__steps">
+          <li class="how__step">
+            <span class="how__num" aria-hidden="true">1</span>
+            <h3>Spin the wheel</h3>
+            <p>Move your cursor or swipe across the crate wheel to flip through this week's sleeves.</p>
+          </li>
+          <li class="how__step">
+            <span class="how__num" aria-hidden="true">2</span>
+            <h3>Pull one from the crate</h3>
+            <p>Pick any song from Inside This Crate or flip through the All time collection wheel.</p>
+          </li>
+          <li class="how__step">
+            <span class="how__num" aria-hidden="true">3</span>
+            <h3>Hit play</h3>
+            <p>Every Play button opens that song on YouTube Music.</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+
+  <script src="data/weeks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

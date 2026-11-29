@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — Sneha's Playlist of the Week</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Dela+Gothic+One&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css?v=5">
+  <link rel="stylesheet" href="css/pages.css?v=5">
+</head>
+
+<body id="top" data-page="about">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-wordmark">SNEHA'S PLAYLIST <span>OF THE WEEK</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="archive.html">Archive</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+
+      <a id="header-week-pill" class="week-pill" href="index.html">
+        <span class="week-pill-dot" aria-hidden="true"></span>
+        <span class="week-pill__label">WEEK 48</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <section class="about-hero" aria-label="About Sneha Maity">
+        <div class="about-hero__stage">
+          <svg class="about-hero__svg" viewBox="0 0 960 410" role="img"
+            aria-label="I'm Sneha Maity over a curly-haired silhouette">
+            <defs>
+              <!-- Curly-haired bust silhouette matching reference -->
+              <path id="sneha-silhouette-path" d="M 480 24
+                   C 506 14, 536 20, 550 38
+                   C 574 34, 602 48, 610 72
+                   C 634 78, 650 102, 642 126
+                   C 664 140, 668 168, 652 190
+                   C 674 208, 674 236, 654 256
+                   C 672 274, 668 300, 644 314
+                   C 648 332, 632 346, 608 344
+                   C 594 352, 574 350, 556 340
+                   C 554 356, 566 368, 598 378
+                   C 646 392, 690 400, 720 410
+                   L 240 410
+                   C 270 400, 314 392, 362 378
+                   C 394 368, 406 356, 404 340
+                   C 386 350, 366 352, 352 344
+                   C 328 346, 312 332, 316 314
+                   C 292 300, 288 274, 306 256
+                   C 286 236, 286 208, 308 190
+                   C 292 168, 296 140, 318 126
+                   C 310 102, 326 78, 350 72
+                   C 358 48, 386 34, 410 38
+                   C 424 20, 454 14, 480 24 Z" />
+
+              <clipPath id="sneha-sil-clip">
+                <use href="#sneha-silhouette-path" />
+              </clipPath>
+            </defs>
+
+            <!-- Soft lime offset shadow behind silhouette -->
+            <use href="#sneha-silhouette-path" transform="translate(8, 8)" fill="#D9FF3F" opacity="0.9" />
+
+            <!-- Base display name in Cream over the panel -->
+            <text class="about-svg-name about-svg-name--light" x="480" y="242" text-anchor="middle"
+              font-family="'Dela Gothic One', 'Arial Black', Impact, sans-serif" font-size="86" fill="#F3E9D6">
+              SNEHA MAITY
+            </text>
+
+            <!-- Curly-haired silhouette in Cream with crisp ink border -->
+            <use href="#sneha-silhouette-path" fill="#F3E9D6" stroke="#12040A" stroke-width="3" />
+
+            <!-- Subtle hair-part & chin/neck contours from reference -->
+            <g clip-path="url(#sneha-sil-clip)" fill="none" stroke="#12040A" stroke-linecap="round">
+              <!-- Asymmetric curly hairline above the name -->
+              <path d="M 382 152
+                   C 374 134, 388 118, 402 108
+                   C 400 88, 424 72, 454 72
+                   C 452 92, 470 104, 492 102
+                   C 496 116, 514 122, 536 120
+                   C 554 130, 562 142, 558 156" stroke-width="3" opacity="0.35" />
+              <!-- Chin crescent, neck curves, and collar below the name -->
+              <path d="M 426 282
+                   C 444 310, 516 310, 534 282" stroke-width="3.5" opacity="0.35" />
+              <path d="M 434 310 C 436 336, 422 358, 392 376" stroke-width="3" opacity="0.32" />
+              <path d="M 526 310 C 524 336, 538 358, 568 376" stroke-width="3" opacity="0.32" />
+              <path d="M 392 378 C 432 402, 528 402, 568 378" stroke-width="3" opacity="0.25" />
+            </g>
+
+            <!-- Inverted dark maroon display name clipped cleanly to the silhouette -->
+            <g clip-path="url(#sneha-sil-clip)">
+              <text class="about-svg-name about-svg-name--dark" x="480" y="242" text-anchor="middle"
+                font-family="'Dela Gothic One', 'Arial Black', Impact, sans-serif" font-size="86" fill="#240810">
+                SNEHA MAITY
+              </text>
+            </g>
+
+            <!-- Small "I'M" label in project lime -->
+            <text class="about-svg-im" x="78" y="162" font-family="'Dela Gothic One', 'Arial Black', Impact, sans-serif"
+              font-size="30" fill="#D9FF3F">I'M</text>
+          </svg>
+        </div>
+
+        <div class="about-hero__bottom">
+          <p class="page-header__desc">
+            I'm 20, and I love being artsy, sometimes I have an opinion on almost everything and sometimes I just don't
+            care. Honestly, I am still trying to figure out if I am carefree or careless.
+          </p>
+
+          <div class="week-nav-row">
+            <a class="btn-pill" href="index.html">Spin This Week →</a>
+            <a class="btn-pill btn-pill--secondary" href="archive.html">Browse Archive</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="about-grid">
+        <article class="about-panel">
+          <h2>A line I live by</h2>
+          <p>
+            &ldquo;You are scared because it is unfamiliar, not because you are not capable.&rdquo;
+          </p>
+          <h2>About my music taste</h2>
+          <p>
+            I don't have a particular music taste. If the beat slaps, it slaps.
+          </p>
+          <div class="week-nav-row">
+            <a class="btn-pill" href="index.html">Spin This Week →</a>
+            <a class="btn-pill btn-pill--secondary" href="archive.html">Open Archive</a>
+          </div>
+        </article>
+
+        <aside class="about-specs">
+          <div class="spec-card">
+            <h3 class="spec-card__quote">No matter how advance AI gets, AI can never take over the creative space, the imagination and creativity of a human mind is unbeatable</h3>
+          </div>
+
+          <div class="spec-card">
+            <h3 class="spec-card__quote">"kismat se jyada aur vakt se pehle na kabhi kisiko mila hai, na kabhi kisiko
+              milega" ngl, the best quote.</h3>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <ul class="footer-socials" id="footer-socials" aria-label="Where to listen"></ul>
+      <p class="footer-top__text">NEW CRATE EVERY WEEK</p>
+      <div class="footer-top__cell">
+        <a class="footer-top__go" href="archive.html">
+          <span>Dig through the archive</span>
+          <b class="footer-top__arrow" aria-hidden="true">→</b>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-main">
+      <nav class="footer-col" aria-label="Index">
+        <h2 class="footer-col__title">INDEX</h2>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="archive.html">Archive</a></li>
+          <li><a id="footer-week" href="archive.html">This week</a></li>
+        </ul>
+      </nav>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">ON REPEAT</h2>
+        <ul id="footer-songs"></ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">INFOS</h2>
+        <ul>
+          <li><a href="about.html">About Sneha</a></li>
+          <li><a href="index.html#crate-game">Crate game</a></li>
+          <li><a href="#top">Back to top</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">SOCIALS</h2>
+        <ul id="footer-social-links"></ul>
+      </div>
+
+      <div class="footer-side">
+        <p class="footer-quote">&ldquo;WHY WAS 6 SCARED OF 7? CAUSE 7 8 9. lol&rdquo;</p>
+        <a class="footer-logo" href="#top" aria-label="Back to top">
+          <span class="footer-logo__hole" aria-hidden="true">↑</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-legal">
+      <p>&copy; <span id="footer-year">2026</span> Sneha.</p>
+      <p>Songs open on YouTube Music.</p>
+    </div>
+  </footer>
+
+  <script src="data/weeks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
