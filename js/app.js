@@ -1,0 +1,1209 @@
+(function () {
+'use strict';
+/* ---- data-loader.js ---- */
+// js/data-loader.js
+// Reads window.WEEKS (from data/weeks.js) and provides helpers for Home, Archive, and Week pages.
+
+function getAllWeeks() {
+  return Array.isArray(window.WEEKS) ? window.WEEKS : [];
+}
+
+function getLatestWeek() {
+  const weeks = getAllWeeks();
+  return weeks.length > 0 ? weeks[0] : null;
+}
+
+function getWeekByNumber(weekNum) {
+  const num = Number(weekNum);
+  if (!Number.isFinite(num)) return null;
+  return getAllWeeks().find((item) => Number(item.week) === num) || null;
+}
+
+function getWeekFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("w");
+  if (!raw) {
+    return { weekData: getLatestWeek(), requested: null, isFallback: true };
+  }
+  const match = getWeekByNumber(raw);
+  return {
+    weekData: match,
+    requested: raw,
+    isFallback: false
+  };
+}
+
+function getAdjacentWeeks(weekNum) {
+  const weeks = getAllWeeks();
+  const idx = weeks.findIndex((item) => Number(item.week) === Number(weekNum));
+  if (idx === -1) return { newer: null, older: null };
+  return {
+    newer: idx > 0 ? weeks[idx - 1] : null,
+    older: idx < weeks.length - 1 ? weeks[idx + 1] : null
+  };
+}
+
+/* ---- render.js ---- */
+// js/render.js
+// Turns week & track data into accessible DOM elements.
+
+const ALLOWED_COLORS = new Set(["lime", "maroon", "cream", "ink"]);
+
+function normalizeColor(color) {
+  return ALLOWED_COLORS.has(color) ? color : "lime";
+}
+
+function padNum(n) {
+  return String(n).padStart(2, "0");
+}
+
+function buildGeneratedSleeve(track, index) {
+  const color = normalizeColor(track.color);
+  const patternIndex = index % 4;
+
+  const art = document.createElement("div");
+  art.className = `sleeve-art sleeve-art--${color} sleeve-art--pattern-${patternIndex}`;
+
+  const disc = document.createElement("div");
+  disc.className = "sleeve-disc";
+
+  const label = document.createElement("div");
+  label.className = "sleeve-disc__label";
+  label.textContent = `#${padNum(index + 1)}`;
+  disc.appendChild(label);
+
+  const stamp = document.createElement("span");
+  stamp.className = "sleeve-art__stamp";
+  stamp.textContent = index % 2 === 0 ? "SIDE A" : "SIDE B";
+
+  art.appendChild(disc);
+  art.appendChild(stamp);
+  return art;
+}
+
+// YouTube Music helpers: use "ytm" (link or video id). Falls back to link / search.
+function ytId(track) {
+  if (!track.ytm) return "";
+  try { return new URL(track.ytm).searchParams.get("v") || ""; } catch (e) { return String(track.ytm); }
+}
+function trackLink(track) {
+  const id = ytId(track);
+  if (id) return "https://music.youtube.com/watch?v=" + id;
+  if (track.link) return track.link;
+  return "https://music.youtube.com/search?q=" + encodeURIComponent(track.title + " " + (track.artist || ""));
+}
+function trackCover(track) {
+  if (track.cover && track.cover.trim() !== "") return track.cover;
+  const id = ytId(track);
+  return id ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : "";
+}
+
+function createTrackCard(track, index, total) {
+  const card = document.createElement("article");
+  card.className = "vinyl-card";
+  card.dataset.trackIndex = String(index);
+  card.setAttribute("aria-label", `Track ${index + 1} of ${total}: ${track.title}${track.artist ? " by " + track.artist : ""}`);
+
+  const badge = document.createElement("span");
+  badge.className = "vinyl-card__badge";
+  badge.textContent = `${padNum(index + 1)} / ${padNum(total)}`;
+  card.appendChild(badge);
+
+  const coverWrap = document.createElement("div");
+  coverWrap.className = "vinyl-card__cover";
+
+  if (trackCover(track)) {
+    const img = document.createElement("img");
+    img.src = trackCover(track);
+    img.alt = `${track.title} cover art`;
+    img.loading = "lazy";
+    img.draggable = false;
+    img.addEventListener("error", () => {
+      coverWrap.replaceChildren(buildGeneratedSleeve(track, index));
+    });
+    coverWrap.appendChild(img);
+  } else {
+    coverWrap.appendChild(buildGeneratedSleeve(track, index));
+  }
+  card.appendChild(coverWrap);
+
+  const body = document.createElement("div");
+  body.className = "vinyl-card__body";
+
+  const title = document.createElement("h3");
+  title.className = "vinyl-card__title";
+  title.textContent = track.title;
+
+  const artist = document.createElement("p");
+  artist.className = "vinyl-card__artist";
+  artist.textContent = track.artist || "";
+    artist.hidden = !track.artist;
+
+  const footer = document.createElement("div");
+  footer.className = "vinyl-card__footer";
+
+  const link = document.createElement("a");
+  link.className = "listen-link";
+  const href = trackLink(track);
+  link.href = href;
+  link.title = "Play on YouTube Music";
+  if (href.startsWith("http")) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  link.textContent = "Listen ↗";
+  // Keep Listen clickable without triggering card drag
+  link.addEventListener("pointerdown", (e) => e.stopPropagation());
+
+  const hint = document.createElement("span");
+  hint.className = "vinyl-card__hint";
+  hint.textContent = "Drag card";
+
+  footer.appendChild(link);
+  footer.appendChild(hint);
+
+  body.appendChild(title);
+  body.appendChild(artist);
+  body.appendChild(footer);
+  card.appendChild(body);
+
+  return card;
+}
+
+function renderArchiveRow(week) {
+  const row = document.createElement("article");
+  row.className = "archive-row";
+
+  const meta = document.createElement("div");
+  meta.className = "archive-row__meta";
+
+  const top = document.createElement("div");
+  top.className = "archive-row__top";
+
+  const weekEl = document.createElement("h2");
+  weekEl.className = "archive-row__week";
+  weekEl.textContent = `WEEK ${week.week}`;
+
+  const datesEl = document.createElement("span");
+  datesEl.className = "archive-row__dates";
+  datesEl.textContent = week.dates;
+
+  const countEl = document.createElement("span");
+  countEl.className = "archive-row__dates";
+  countEl.textContent = `${week.tracks.length} tracks`;
+
+  top.appendChild(weekEl);
+  top.appendChild(datesEl);
+  top.appendChild(countEl);
+
+  const note = document.createElement("p");
+  note.className = "archive-row__note";
+  note.textContent = week.note;
+
+  meta.appendChild(top);
+  meta.appendChild(note);
+
+  const actions = document.createElement("div");
+  actions.className = "archive-row__actions";
+
+  // Mini stack of up to 3 peeking vinyl sleeves
+  const miniStack = document.createElement("div");
+  miniStack.className = "mini-stack";
+  miniStack.setAttribute("aria-hidden", "true");
+
+  const previewTracks = week.tracks.slice(0, 3);
+  const miniTransforms = [
+    "left: 4px; transform: rotate(-7deg); z-index: 1;",
+    "left: 26px; transform: rotate(2deg); z-index: 2;",
+    "left: 48px; transform: rotate(7deg); z-index: 3;"
+  ];
+
+  previewTracks.forEach((track, idx) => {
+    const mini = document.createElement("div");
+    const color = normalizeColor(track.color);
+    mini.className = `mini-card sleeve-art--${color}`;
+    mini.style.cssText = miniTransforms[idx] || "";
+
+    if (trackCover(track)) {
+      const img = document.createElement("img");
+      img.src = trackCover(track);
+      img.alt = "";
+      mini.appendChild(img);
+    } else {
+      const dot = document.createElement("span");
+      dot.className = "mini-card__dot";
+      mini.appendChild(dot);
+    }
+    miniStack.appendChild(mini);
+  });
+
+  const openLink = document.createElement("a");
+  openLink.className = "btn-pill";
+  openLink.href = `week.html?w=${encodeURIComponent(week.week)}`;
+  openLink.textContent = "Open Stack →";
+
+  actions.appendChild(miniStack);
+  actions.appendChild(openLink);
+
+  row.appendChild(meta);
+  row.appendChild(actions);
+  return row;
+}
+
+function renderTracklist(container, tracks, activeTrackIndex, onSelect) {
+  if (!container) return;
+  container.replaceChildren();
+
+  tracks.forEach((track, idx) => {
+    const item = document.createElement("div");
+    item.className = "tracklist-item";
+    if (idx === activeTrackIndex) {
+      item.classList.add("is-active");
+    }
+
+    const left = document.createElement("div");
+    left.className = "tracklist-item__left";
+
+    const num = document.createElement("span");
+    num.className = "tracklist-item__num";
+    num.textContent = padNum(idx + 1);
+
+    const meta = document.createElement("div");
+    meta.className = "tracklist-item__meta";
+
+    const name = document.createElement("div");
+    name.className = "tracklist-item__name";
+    const nameLink = document.createElement("a");
+    nameLink.href = trackLink(track);
+    nameLink.target = "_blank";
+    nameLink.rel = "noopener noreferrer";
+    nameLink.title = "Play on YouTube Music";
+    nameLink.textContent = track.title;
+    name.appendChild(nameLink);
+
+    const artist = document.createElement("div");
+    artist.className = "tracklist-item__artist";
+    artist.textContent = track.artist || "";
+    artist.hidden = !track.artist;
+
+    meta.appendChild(name);
+    meta.appendChild(artist);
+    left.appendChild(num);
+    left.appendChild(meta);
+
+    let actionEl;
+    if (typeof onSelect === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tracklist-item__go";
+      btn.textContent = idx === activeTrackIndex ? "On Top" : "Bring Up";
+      btn.disabled = idx === activeTrackIndex;
+      btn.addEventListener("click", () => onSelect(idx));
+      actionEl = btn;
+    } else {
+      const listenLink = document.createElement("a");
+      listenLink.className = "tracklist-item__go";
+      const href = trackLink(track);
+      listenLink.href = href;
+      if (href.startsWith("http")) {
+        listenLink.target = "_blank";
+        listenLink.rel = "noopener noreferrer";
+      }
+      listenLink.title = "Play on YouTube Music";
+      listenLink.textContent = "Listen ↗";
+      actionEl = listenLink;
+    }
+
+    item.appendChild(left);
+    item.appendChild(actionEl);
+    container.appendChild(item);
+  });
+}
+
+/* ---- stack.js ---- */
+// js/stack.js
+// Builds the fanned vinyl card stack with Pointer Events drag + rAF spring physics.
+
+
+// All fan tilts stay within -6deg to +6deg per blueprint tokens.
+const FAN_ANGLES = [-2.2, 3.8, -4.6, 5.2, -3.5, 4.2, -5.5, 2.8];
+const STIFFNESS = 180;
+const DAMPING = 14;
+const DRAG_THRESHOLD = 95;
+const VELOCITY_THRESHOLD = 520;
+
+function mountCardStack({
+  stackEl,
+  tracks,
+  counterEl,
+  nextBtn,
+  shuffleBtn,
+  onFrontChange,
+  onFlip
+}) {
+  if (!stackEl || !Array.isArray(tracks) || tracks.length === 0) return null;
+
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const total = tracks.length;
+  stackEl.replaceChildren();
+
+  // Create card DOM nodes and spring physics state per card
+  const cards = tracks.map((track, idx) => {
+    const el = createTrackCard(track, idx, total);
+    stackEl.appendChild(el);
+    return {
+      index: idx,
+      el,
+      x: 0,
+      y: 0,
+      rot: FAN_ANGLES[idx % FAN_ANGLES.length],
+      scale: 1,
+      vx: 0,
+      vy: 0,
+      vrot: 0,
+      vscale: 0,
+      tx: 0,
+      ty: 0,
+      trot: 0,
+      tscale: 1
+    };
+  });
+
+  // order[0] is the front card
+  let order = cards.map((_, i) => i);
+  let activeDrag = null;
+  let rafId = null;
+  let lastTime = 0;
+
+  function slotTargets(slot, cardIndex) {
+    const capped = Math.min(slot, 5);
+    const dir = slot % 2 === 0 ? -1 : 1;
+    return {
+      tx: slot === 0 ? 0 : dir * capped * 6,
+      ty: capped * 7,
+      trot: FAN_ANGLES[(slot + cardIndex) % FAN_ANGLES.length],
+      tscale: Math.max(0.88, 1 - capped * 0.024)
+    };
+  }
+
+  function applyTargets(kick = false) {
+    order.forEach((cardIdx, slot) => {
+      const card = cards[cardIdx];
+      const target = slotTargets(slot, cardIdx);
+      card.tx = target.tx;
+      card.ty = target.ty;
+      card.trot = target.trot;
+      card.tscale = target.tscale;
+
+      card.el.style.zIndex = String(total - slot);
+      card.el.classList.toggle("is-front", slot === 0);
+      card.el.setAttribute("aria-hidden", slot === 0 ? "false" : "true");
+
+      if (kick && !prefersReducedMotion) {
+        card.vx += (Math.random() - 0.5) * 420;
+        card.vy += (Math.random() - 0.5) * 260;
+        card.vrot += (Math.random() - 0.5) * 38;
+      }
+
+      if (prefersReducedMotion) {
+        card.x = card.tx;
+        card.y = card.ty;
+        card.rot = card.trot;
+        card.scale = card.tscale;
+        renderCardTransform(card);
+      }
+    });
+
+    const frontTrackIndex = order[0];
+    if (counterEl) {
+      counterEl.textContent = `${frontTrackIndex + 1} / ${total}`;
+    }
+    if (typeof onFrontChange === "function") {
+      onFrontChange(frontTrackIndex);
+    }
+    startSpringLoop();
+  }
+
+  function renderCardTransform(card) {
+    card.el.style.transform =
+      `translate3d(${card.x.toFixed(2)}px, ${card.y.toFixed(2)}px, 0) ` +
+      `rotate(${card.rot.toFixed(2)}deg) scale(${card.scale.toFixed(4)})`;
+  }
+
+  // ~40-line rAF spring physics loop (Hooke's law: F = -k(x - target) - c*v)
+  function stepSpring(now) {
+    const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.033) : 0.016;
+    lastTime = now;
+    let moving = false;
+
+    for (const card of cards) {
+      if (activeDrag && activeDrag.card === card) {
+        renderCardTransform(card);
+        moving = true;
+        continue;
+      }
+      const ax = -STIFFNESS * (card.x - card.tx) - DAMPING * card.vx;
+      const ay = -STIFFNESS * (card.y - card.ty) - DAMPING * card.vy;
+      const arot = -STIFFNESS * (card.rot - card.trot) - DAMPING * card.vrot;
+      const ascale = -STIFFNESS * (card.scale - card.tscale) - DAMPING * card.vscale;
+
+      card.vx += ax * dt;
+      card.vy += ay * dt;
+      card.vrot += arot * dt;
+      card.vscale += ascale * dt;
+
+      card.x += card.vx * dt;
+      card.y += card.vy * dt;
+      card.rot += card.vrot * dt;
+      card.scale += card.vscale * dt;
+
+      renderCardTransform(card);
+
+      if (
+        Math.abs(card.x - card.tx) > 0.25 ||
+        Math.abs(card.y - card.ty) > 0.25 ||
+        Math.abs(card.rot - card.trot) > 0.08 ||
+        Math.abs(card.vx) > 0.5 ||
+        Math.abs(card.vy) > 0.5
+      ) {
+        moving = true;
+      }
+    }
+
+    if (moving) {
+      rafId = requestAnimationFrame(stepSpring);
+    } else {
+      rafId = null;
+      lastTime = 0;
+    }
+  }
+
+  function startSpringLoop() {
+    if (prefersReducedMotion || rafId !== null) return;
+    lastTime = 0;
+    rafId = requestAnimationFrame(stepSpring);
+  }
+
+  function sendFrontToBack(throwVx = 680, throwVy = -140) {
+    if (order.length <= 1) return;
+    const frontCard = cards[order[0]];
+    if (!prefersReducedMotion) {
+      // Give the outgoing card a crisp flick arc as it slips to the back
+      frontCard.vx = throwVx;
+      frontCard.vy = throwVy;
+      frontCard.vrot = throwVx > 0 ? 45 : -45;
+    }
+    order.push(order.shift());
+    if (typeof onFlip === "function") onFlip();
+    applyTargets(false);
+  }
+
+  function shuffleStack() {
+    if (order.length <= 1) return;
+    const prevFront = order[0];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    if (order[0] === prevFront) {
+      order.push(order.shift());
+    }
+    if (typeof onFlip === "function") onFlip();
+    applyTargets(true);
+  }
+
+  function bringToFront(trackIndex) {
+    const pos = order.indexOf(trackIndex);
+    if (pos <= 0) return;
+    order = [...order.slice(pos), ...order.slice(0, pos)];
+    if (typeof onFlip === "function") onFlip();
+    applyTargets(false);
+  }
+
+  // Pointer Events drag handling on the front card
+  stackEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const frontCard = cards[order[0]];
+    if (!frontCard || !frontCard.el.contains(e.target)) return;
+
+    frontCard.el.setPointerCapture(e.pointerId);
+    frontCard.el.classList.add("is-dragging");
+    document.body.dispatchEvent(new CustomEvent("potw:dragstate", { detail: { dragging: true } }));
+
+    activeDrag = {
+      card: frontCard,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastMoveTime: performance.now(),
+      vx: 0,
+      vy: 0
+    };
+    startSpringLoop();
+  });
+
+  stackEl.addEventListener("pointermove", (e) => {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    const now = performance.now();
+    const dt = Math.max((now - activeDrag.lastMoveTime) / 1000, 0.008);
+    const dx = e.clientX - activeDrag.startX;
+    const dy = e.clientY - activeDrag.startY;
+
+    activeDrag.vx = (e.clientX - activeDrag.lastX) / dt;
+    activeDrag.vy = (e.clientY - activeDrag.lastY) / dt;
+    activeDrag.lastX = e.clientX;
+    activeDrag.lastY = e.clientY;
+    activeDrag.lastMoveTime = now;
+
+    const card = activeDrag.card;
+    card.x = dx;
+    card.y = dy;
+    card.rot = card.trot + Math.max(-16, Math.min(16, dx * 0.055));
+    card.scale = 1.02;
+  });
+
+  function endDrag(e) {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    const { card, vx, vy } = activeDrag;
+    card.el.classList.remove("is-dragging");
+    document.body.dispatchEvent(new CustomEvent("potw:dragstate", { detail: { dragging: false } }));
+
+    try {
+      if (card.el.hasPointerCapture(e.pointerId)) {
+        card.el.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore if capture already released
+    }
+
+    const dist = Math.hypot(card.x, card.y);
+    const speed = Math.hypot(vx, vy);
+    activeDrag = null;
+
+    if (dist > DRAG_THRESHOLD || speed > VELOCITY_THRESHOLD) {
+      const flickX = Math.abs(vx) > 120 ? vx * 0.75 : (card.x >= 0 ? 720 : -720);
+      const flickY = Math.abs(vy) > 120 ? vy * 0.65 : -120;
+      sendFrontToBack(flickX, flickY);
+    } else {
+      card.vx = vx * 0.25;
+      card.vy = vy * 0.25;
+      startSpringLoop();
+    }
+  }
+
+  stackEl.addEventListener("pointerup", endDrag);
+  stackEl.addEventListener("pointercancel", endDrag);
+
+  // Keyboard support when stack or controls are used
+  stackEl.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === " ") {
+      e.preventDefault();
+      sendFrontToBack(760, -140);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      order.unshift(order.pop());
+      if (typeof onFlip === "function") onFlip();
+      applyTargets(false);
+    }
+  });
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => sendFrontToBack(780, -160));
+  }
+
+  if (shuffleBtn) {
+    shuffleBtn.addEventListener("click", shuffleStack);
+  }
+
+  // Initial snap without spring bounce on first paint
+  order.forEach((cardIdx, slot) => {
+    const card = cards[cardIdx];
+    const target = slotTargets(slot, cardIdx);
+    card.x = card.tx = target.tx;
+    card.y = card.ty = target.ty;
+    card.rot = card.trot = target.trot;
+    card.scale = card.tscale = target.tscale;
+    renderCardTransform(card);
+  });
+  applyTargets(false);
+
+  return {
+    next: () => sendFrontToBack(780, -160),
+    shuffle: shuffleStack,
+    bringToFront
+  };
+}
+
+/* ---- main.js ---- */
+// js/main.js
+// Shared navigation, week pill, custom cursor, optional SFX, and page booters.
+
+
+const SFX_KEY = "potw_sfx_enabled";
+let audioCtx = null;
+
+function isSfxEnabled() {
+  return localStorage.getItem(SFX_KEY) === "true";
+}
+
+function playCardFlickSound() {
+  if (!isSfxEnabled()) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(88, now + 0.085);
+
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  } catch {
+    // Ignore audio errors when blocked
+  }
+}
+
+function initHeader(activeWeekNumber) {
+  const path = window.location.pathname.split("/").pop() || "index.html";
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    const href = link.getAttribute("href");
+    const isActive = href === path || (path === "" && href === "index.html");
+    link.classList.toggle("is-active", isActive);
+    if (isActive) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+
+  const latest = getLatestWeek();
+  const displayWeek = activeWeekNumber ?? latest?.week;
+  const pill = document.getElementById("header-week-pill");
+  if (pill && displayWeek !== undefined) {
+    const label = pill.querySelector(".week-pill__label");
+    if (label) {
+      label.textContent = `WEEK ${displayWeek}`;
+    } else {
+      pill.textContent = `WEEK ${displayWeek}`;
+    }
+    pill.href = `week.html?w=${encodeURIComponent(displayWeek)}`;
+  }
+}
+
+function initSfxToggle() {
+  const btn = document.getElementById("sfx-toggle");
+  if (!btn) return;
+
+  const updateLabel = () => {
+    const on = isSfxEnabled();
+    btn.textContent = on ? "SFX: ON" : "SFX: OFF";
+    btn.setAttribute("aria-pressed", String(on));
+  };
+
+  updateLabel();
+  btn.addEventListener("click", () => {
+    const next = !isSfxEnabled();
+    localStorage.setItem(SFX_KEY, String(next));
+    updateLabel();
+    if (next) playCardFlickSound();
+  });
+}
+
+function initCustomCursor() {
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!finePointer || reducedMotion) return;
+
+  const cursor = document.createElement("div");
+  cursor.className = "custom-cursor";
+  cursor.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cursor);
+  document.body.classList.add("has-custom-cursor");
+
+  let isDragging = false;
+
+  document.addEventListener("pointermove", (e) => {
+    cursor.style.left = `${e.clientX}px`;
+    cursor.style.top = `${e.clientY}px`;
+    cursor.classList.add("is-visible");
+
+    if (isDragging) {
+      cursor.className = "custom-cursor is-visible is-card is-grabbing";
+      cursor.textContent = "✊";
+      return;
+    }
+
+    const target = e.target;
+    if (target instanceof Element) {
+      if (target.closest(".listen-link, a, button")) {
+        cursor.className = "custom-cursor is-visible is-link";
+        cursor.textContent = "";
+      } else if (target.closest(".vinyl-card.is-front")) {
+        cursor.className = "custom-cursor is-visible is-card";
+        cursor.textContent = "✋";
+      } else {
+        cursor.className = "custom-cursor is-visible";
+        cursor.textContent = "";
+      }
+    }
+  });
+
+  document.addEventListener("mouseleave", () => {
+    cursor.classList.remove("is-visible");
+  });
+
+  document.body.addEventListener("potw:dragstate", (e) => {
+    isDragging = Boolean(e.detail?.dragging);
+    if (!isDragging) {
+      cursor.classList.remove("is-grabbing");
+    }
+  });
+}
+
+function bootWeekView(isWeekRoute) {
+  let weekData;
+  let requested = null;
+
+  if (isWeekRoute) {
+    const res = getWeekFromQuery();
+    weekData = res.weekData;
+    requested = res.requested;
+  } else {
+    weekData = getLatestWeek();
+  }
+
+  const missingEl = document.getElementById("week-missing");
+  const contentEl = document.getElementById("week-content");
+
+  if (!weekData) {
+    if (contentEl) contentEl.hidden = true;
+    if (missingEl) {
+      missingEl.hidden = false;
+      const msg = missingEl.querySelector("[data-missing-msg]");
+      if (msg && requested) {
+        msg.textContent = `Week "${requested}" isn't in the crate yet.`;
+      }
+    }
+    return null;
+  }
+
+  if (isWeekRoute) {
+    document.title = `Week ${weekData.week} — Playlist of the Week`;
+  }
+
+  const eyebrow = document.getElementById("week-eyebrow");
+  const titleNum = document.getElementById("week-title-number");
+  const datesEl = document.getElementById("week-dates");
+  const noteEl = document.getElementById("week-note");
+  const stackEl = document.getElementById("card-stack");
+  const counterEl = document.getElementById("stack-counter");
+  const nextBtn = document.getElementById("btn-next");
+  const shuffleBtn = document.getElementById("btn-shuffle");
+  const tracklistEl = document.getElementById("tracklist-grid");
+
+  if (eyebrow) eyebrow.textContent = `${weekData.dates} · ${weekData.tracks.length} Tracks`;
+  if (titleNum) titleNum.textContent = `WEEK ${weekData.week}`;
+  if (datesEl) datesEl.textContent = `Week ${weekData.week} Liner Note`;
+  if (noteEl) noteEl.textContent = weekData.note;
+
+  // Adjacent week navigation (on week.html and home)
+  const newerLink = document.getElementById("nav-newer-week");
+  const olderLink = document.getElementById("nav-older-week");
+  const { newer, older } = getAdjacentWeeks(weekData.week);
+
+  if (newerLink) {
+    if (newer) {
+      newerLink.hidden = false;
+      newerLink.href = `week.html?w=${encodeURIComponent(newer.week)}`;
+      newerLink.textContent = `← Week ${newer.week}`;
+    } else {
+      newerLink.hidden = true;
+    }
+  }
+
+  if (olderLink) {
+    if (older) {
+      olderLink.hidden = false;
+      olderLink.href = `week.html?w=${encodeURIComponent(older.week)}`;
+      olderLink.textContent = `Week ${older.week} →`;
+    } else {
+      olderLink.hidden = true;
+    }
+  }
+
+  let stackApi = null;
+  const syncTracklist = (frontIdx) => {
+    renderTracklist(tracklistEl, weekData.tracks, frontIdx, (idx) => {
+      stackApi?.bringToFront(idx);
+    });
+  };
+
+  if (stackEl) {
+    stackApi = mountCardStack({
+      stackEl,
+      tracks: weekData.tracks,
+      counterEl,
+      nextBtn,
+      shuffleBtn,
+      onFrontChange: syncTracklist,
+      onFlip: playCardFlickSound
+    });
+  } else {
+    renderTracklist(tracklistEl, weekData.tracks, -1, null);
+  }
+
+  return weekData.week;
+}
+
+function bootArchiveView() {
+  const listEl = document.getElementById("archive-list");
+  if (!listEl) return;
+  const weeks = getAllWeeks();
+  listEl.replaceChildren();
+  weeks.forEach((week) => {
+    listEl.appendChild(renderArchiveRow(week));
+  });
+}
+
+function boot404Game() {
+  const arena = document.getElementById("crate-arena");
+  const basket = document.getElementById("crate-basket");
+  const scoreEl = document.getElementById("crate-score");
+  const bestEl = document.getElementById("crate-best");
+  const overlay = document.getElementById("crate-overlay");
+  const startBtn = document.getElementById("crate-start");
+  if (!arena || !basket || !startBtn) return;
+
+  const BEST_KEY = "potw_crate_best";
+  let best = Number(localStorage.getItem(BEST_KEY) || "0");
+  if (bestEl) bestEl.textContent = String(best);
+
+  let running = false;
+  let score = 0;
+  let basketX = 0.5;
+  let records = [];
+  let lastSpawn = 0;
+  let lastFrame = 0;
+  let raf = null;
+
+  function setBasket(normX) {
+    basketX = Math.max(0.12, Math.min(0.88, normX));
+    basket.style.left = `${(basketX * 100).toFixed(2)}%`;
+  }
+
+  arena.addEventListener("pointermove", (e) => {
+    if (!running) return;
+    const rect = arena.getBoundingClientRect();
+    setBasket((e.clientX - rect.left) / rect.width);
+  });
+
+  function stopGame(message) {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+    records.forEach((r) => r.el.remove());
+    records = [];
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+      if (bestEl) bestEl.textContent = String(best);
+    }
+    if (overlay) {
+      overlay.hidden = false;
+      const msg = overlay.querySelector("[data-game-msg]");
+      if (msg) msg.textContent = message;
+      startBtn.textContent = "Play Again";
+    }
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0.016;
+    lastFrame = now;
+
+    const width = arena.clientWidth;
+    const height = arena.clientHeight;
+
+    if (now - lastSpawn > Math.max(460, 950 - score * 22)) {
+      lastSpawn = now;
+      const el = document.createElement("div");
+      el.className = "falling-record";
+      const x = 24 + Math.random() * (width - 48);
+      el.style.left = `${x}px`;
+      el.style.top = "-34px";
+      arena.appendChild(el);
+      records.push({
+        el,
+        x,
+        y: -34,
+        speed: 135 + Math.min(180, score * 9)
+      });
+    }
+
+    const basketCenterPx = basketX * width;
+    for (let i = records.length - 1; i >= 0; i--) {
+      const rec = records[i];
+      rec.y += rec.speed * dt;
+      rec.el.style.top = `${rec.y.toFixed(1)}px`;
+
+      const caughtY = rec.y >= height - 44 && rec.y <= height - 10;
+      const caughtX = Math.abs(rec.x + 17 - basketCenterPx) <= 52;
+      if (caughtY && caughtX) {
+        rec.el.remove();
+        records.splice(i, 1);
+        score += 1;
+        if (scoreEl) scoreEl.textContent = String(score);
+        playCardFlickSound();
+      } else if (rec.y > height + 8) {
+        stopGame(`Dropped a sleeve! Final score: ${score}`);
+        return;
+      }
+    }
+
+    raf = requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener("click", () => {
+    records.forEach((r) => r.el.remove());
+    records = [];
+    score = 0;
+    if (scoreEl) scoreEl.textContent = "0";
+    if (overlay) overlay.hidden = true;
+    setBasket(0.5);
+    running = true;
+    lastSpawn = 0;
+    lastFrame = 0;
+    raf = requestAnimationFrame(loop);
+  });
+}
+
+const SOCIAL_ICONS = {
+  ytmusic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 4.3a7.7 7.7 0 1 1 0 15.4 7.7 7.7 0 0 1 0-15.4zm-2.4 3.4v8.6l7-4.3z"/></svg>',
+  youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6z"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.3 5.8a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.6V17h16V7.6l-8 5.4z"/></svg>'
+};
+
+function initFooter() {
+  if (!document.querySelector(".site-footer")) return;
+  const yr = document.getElementById("footer-year");
+  if (yr) yr.textContent = String(new Date().getFullYear());
+
+  const socials = (window.SITE && window.SITE.socials) || [];
+  const iconRow = document.getElementById("footer-socials");
+  const linkList = document.getElementById("footer-social-links");
+  if (iconRow) iconRow.replaceChildren();
+  if (linkList) linkList.replaceChildren();
+  socials.forEach((s) => {
+    if (!s.url) return;
+    if (iconRow) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.setAttribute("aria-label", s.name);
+      a.title = s.name;
+      a.innerHTML = SOCIAL_ICONS[s.icon] || SOCIAL_ICONS.mail; // constant strings only
+      li.appendChild(a);
+      iconRow.appendChild(li);
+    }
+    if (linkList) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = s.name;
+      li.appendChild(a);
+      linkList.appendChild(li);
+    }
+  });
+
+  const latest = getLatestWeek();
+  if (!latest) return;
+  const wk = document.getElementById("footer-week");
+  if (wk) {
+    wk.href = `week.html?w=${encodeURIComponent(latest.week)}`;
+    wk.textContent = `Week ${latest.week}`;
+  }
+  const list = document.getElementById("footer-songs");
+  if (list) {
+    list.replaceChildren();
+    latest.tracks.slice(0, 4).forEach((t) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = trackLink(t); a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = t.title;
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+}
+
+// Rotating card wheel: cards sit on an endless circle; the wheel turns continuously with the cursor / swipe.
+function mountWheel(tracks) {
+  const wheel = document.getElementById("wheel");
+  if (!wheel || !tracks.length) return null;
+  const n = tracks.length;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const STEP = 13;            // degrees between neighbouring cards
+  const EASE = reduced ? 1 : 0.09;
+  const slots = tracks.map((t, i) => {
+    const slot = document.createElement("div");
+    slot.className = "wslot";
+    const card = createTrackCard(t, i, n);
+    card.classList.remove("vinyl-card");
+    card.classList.add("wcard");
+    card.querySelector(".vinyl-card__badge")?.remove();
+    card.querySelector(".vinyl-card__hint")?.remove();
+    slot.appendChild(card);
+    wheel.appendChild(slot);
+    return slot;
+  });
+
+  const nowEl = document.getElementById("wheel-now");
+  const prevBtn = document.getElementById("wheel-prev");
+  const nextBtn = document.getElementById("wheel-next");
+  const wrapIndex = (idx) => ((idx % n) + n) % n;
+  const signedDist = (from, to) => {
+    let d = ((to - from) % n + n) % n;
+    if (d > n / 2) d -= n;
+    return d;
+  };
+
+  let pos = 0, target = 0, raf = null, centre = -1;
+
+  function layout() {
+    slots.forEach((slot, i) => {
+      const d = signedDist(pos, i), ad = Math.abs(d);
+      slot.style.transform = `rotate(${d * STEP}deg) rotateY(${-d * 7}deg)`;
+      slot.style.zIndex = String(100 - Math.round(ad * 10));
+      slot.style.opacity = String(Math.max(0, Math.min(1, 1 - (ad - 3) / 1.4)));
+      slot.style.filter = `brightness(${1 - 0.11 * Math.min(ad, 3)})`;
+      slot.style.pointerEvents = ad > 3.4 ? "none" : "";
+    });
+    const c = wrapIndex(Math.round(pos));
+    if (c !== centre) {
+      centre = c;
+      slots.forEach((s, i) => s.classList.toggle("is-center", i === c));
+      if (nowEl) nowEl.textContent = tracks[c].title;
+    }
+  }
+
+  function tick() {
+    pos += (target - pos) * EASE;
+    if (Math.abs(target - pos) < 0.002) pos = target;
+    layout();
+    raf = pos === target ? null : requestAnimationFrame(tick);
+  }
+  function go(v) { target = v; if (!raf) raf = requestAnimationFrame(tick); }
+
+  // mouse: cursor position across the wheel turns full circle seamlessly
+  wheel.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || dragging) return;
+    const r = wheel.getBoundingClientRect();
+    const mapped = ((e.clientX - r.left) / r.width) * n;
+    go(target + signedDist(target, mapped));
+  });
+  wheel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") go(Math.round(target)); });
+
+  // touch / pen / mouse drag: swipe to rotate endlessly
+  let dragging = false, startX = 0, startT = 0, moved = 0;
+  wheel.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    dragging = true; startX = e.clientX; startT = target; moved = 0;
+  });
+  wheel.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    moved = Math.max(moved, Math.abs(dx));
+    go(startT - dx / 150);
+  });
+  const endDrag = () => { if (!dragging) return; dragging = false; go(Math.round(target)); };
+  wheel.addEventListener("pointerup", endDrag);
+  wheel.addEventListener("pointercancel", endDrag);
+
+  // click a side card to bring it to the middle (links still work)
+  wheel.addEventListener("click", (e) => {
+    if (moved > 6) { moved = 0; e.preventDefault(); return; }
+    const slot = e.target.closest(".wslot");
+    if (!slot) return;
+    const i = slots.indexOf(slot);
+    const c = wrapIndex(Math.round(pos));
+    if (i !== c) {
+      e.preventDefault();
+      go(Math.round(pos + signedDist(pos, i)));
+    }
+  });
+
+  wheel.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(Math.round(target) + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(Math.round(target) - 1); }
+  });
+  prevBtn?.addEventListener("click", () => go(Math.round(target) - 1));
+  nextBtn?.addEventListener("click", () => go(Math.round(target) + 1));
+
+  layout();
+  return { go };
+}
+
+function getAllTimeTracks() {
+  return Array.isArray(window.ALL_TIME_COLLECTION) ? window.ALL_TIME_COLLECTION : [];
+}
+
+function initHomeExtras(weekData) {
+  if (weekData) {
+    // Scrolling tape of this week's song titles (two identical halves for a seamless loop)
+    const tape = document.getElementById("tape-track");
+    if (tape) {
+      for (let copy = 0; copy < 2; copy++) {
+        for (let r = 0; r < 2; r++) {
+          weekData.tracks.forEach((t) => {
+            const s = document.createElement("span");
+            s.className = "tape__item";
+            s.textContent = t.title;
+            tape.appendChild(s);
+          });
+        }
+      }
+    }
+  }
+
+  const allTimeTracks = getAllTimeTracks();
+  const wheelTracks = allTimeTracks.length > 0 ? allTimeTracks : (weekData ? weekData.tracks : []);
+  return mountWheel(wheelTracks);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const page = document.body.dataset.page;
+  let activeWeekNum;
+
+  if (page === "home") {
+    activeWeekNum = bootWeekView(false);
+    initHomeExtras(getLatestWeek());
+    boot404Game();
+  } else if (page === "week") {
+    activeWeekNum = bootWeekView(true);
+  } else if (page === "archive") {
+    bootArchiveView();
+  } else if (page === "404") {
+    boot404Game();
+  }
+
+  initHeader(activeWeekNum);
+  initFooter();
+  initSfxToggle();
+  initCustomCursor();
+});
+
+})();
