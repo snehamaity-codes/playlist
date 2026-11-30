@@ -849,7 +849,7 @@ function bootWeekView(isWeekRoute) {
   const shuffleBtn = document.getElementById("btn-shuffle");
   const tracklistEl = document.getElementById("tracklist-grid");
 
-  if (eyebrow) eyebrow.textContent = `${weekData.dates} · ${weekData.tracks.length} Tracks`;
+  if (eyebrow) eyebrow.textContent = weekData.dates;
   if (titleNum) titleNum.textContent = `WEEK ${weekData.week}`;
   if (datesEl) datesEl.textContent = `Week ${weekData.week} Liner Note`;
   if (noteEl) noteEl.textContent = weekData.note;
