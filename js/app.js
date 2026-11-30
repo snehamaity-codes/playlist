@@ -851,7 +851,7 @@ function bootWeekView(isWeekRoute) {
 
   if (eyebrow) eyebrow.textContent = weekData.dates;
   if (titleNum) titleNum.textContent = `WEEK ${weekData.week}`;
-  if (datesEl) datesEl.textContent = `Week ${weekData.week} Liner Note`;
+  if (datesEl) datesEl.textContent = "iss hafte ka vichar";
   if (noteEl) noteEl.textContent = weekData.note;
 
   // Adjacent week navigation (on week.html and home)
