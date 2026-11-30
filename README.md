@@ -1,6 +1,6 @@
 # Sneha's Playlist of the Week
 
-I like music, so here is my music taste. A website around what songs I like and what songs I have been listening up to. 
+I like music, so here is my music taste. A website around what songs I like and what songs I have been listening to. 
 
 ## What's Inside
 
