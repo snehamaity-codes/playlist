@@ -257,6 +257,12 @@ function renderTracklist(container, tracks, activeTrackIndex, onSelect) {
   tracks.forEach((track, idx) => {
     const item = document.createElement("div");
     item.className = "tracklist-item";
+    const cover = trackCover(track);
+    if (cover) {
+      item.dataset.cover = cover;
+      const preload = new Image();
+      preload.src = cover;
+    }
     if (idx === activeTrackIndex) {
       item.classList.add("is-active");
     }
@@ -730,10 +736,25 @@ function initCustomCursor() {
   const cursor = document.createElement("div");
   cursor.className = "custom-cursor";
   cursor.setAttribute("aria-hidden", "true");
+
+  const cursorImg = document.createElement("img");
+  cursorImg.className = "custom-cursor__img";
+  cursorImg.alt = "";
+  cursorImg.hidden = true;
+  cursorImg.addEventListener("error", () => {
+    cursorImg.hidden = true;
+  });
+
+  const cursorLabel = document.createElement("span");
+  cursorLabel.className = "custom-cursor__label";
+
+  cursor.appendChild(cursorImg);
+  cursor.appendChild(cursorLabel);
   document.body.appendChild(cursor);
   document.body.classList.add("has-custom-cursor");
 
   let isDragging = false;
+  let lastCover = "";
 
   document.addEventListener("pointermove", (e) => {
     cursor.style.left = `${e.clientX}px`;
@@ -742,21 +763,35 @@ function initCustomCursor() {
 
     if (isDragging) {
       cursor.className = "custom-cursor is-visible is-card is-grabbing";
-      cursor.textContent = "✊";
+      cursorImg.hidden = true;
+      cursorLabel.textContent = "✊";
       return;
     }
 
     const target = e.target;
     if (target instanceof Element) {
-      if (target.closest(".listen-link, a, button")) {
+      const trackRow = target.closest(".tracklist-item[data-cover]");
+      if (trackRow) {
+        const coverUrl = trackRow.dataset.cover;
+        if (coverUrl && lastCover !== coverUrl) {
+          lastCover = coverUrl;
+          cursorImg.src = coverUrl;
+        }
+        cursor.className = "custom-cursor is-visible is-cover";
+        cursorImg.hidden = false;
+        cursorLabel.textContent = "";
+      } else if (target.closest(".listen-link, a, button")) {
         cursor.className = "custom-cursor is-visible is-link";
-        cursor.textContent = "";
+        cursorImg.hidden = true;
+        cursorLabel.textContent = "";
       } else if (target.closest(".vinyl-card.is-front")) {
         cursor.className = "custom-cursor is-visible is-card";
-        cursor.textContent = "✋";
+        cursorImg.hidden = true;
+        cursorLabel.textContent = "✋";
       } else {
         cursor.className = "custom-cursor is-visible";
-        cursor.textContent = "";
+        cursorImg.hidden = true;
+        cursorLabel.textContent = "";
       }
     }
   });
@@ -1184,6 +1219,652 @@ function initHomeExtras(weekData) {
   return mountWheel(wheelTracks);
 }
 
+/* ---- sequencer.js ---- */
+// 16-step Web Audio drum + bass sequencer with lookahead scheduling, swing, per-row mute/vol, presets, and URL sharing.
+
+const SEQ_STEPS = 16;
+const SEQ_BASS_NOTES = [
+  { label: "A1", freq: 55.0 },
+  { label: "C2", freq: 65.41 },
+  { label: "D2", freq: 73.42 },
+  { label: "E2", freq: 82.41 },
+  { label: "G2", freq: 98.0 },
+  { label: "A2", freq: 110.0 }
+];
+
+const SEQ_TRACKS = [
+  { id: "kick", name: "Kick", defaultVol: 95 },
+  { id: "snare", name: "Snare", defaultVol: 85 },
+  { id: "clap", name: "Clap", defaultVol: 80 },
+  { id: "ch", name: "Closed Hat", defaultVol: 70 },
+  { id: "oh", name: "Open Hat", defaultVol: 65 },
+  { id: "bass", name: "Bass", defaultVol: 82, isBass: true }
+];
+
+const SEQ_PRESETS = {
+  house: {
+    bpm: 124,
+    swing: 14,
+    grid: [
+      [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+      [1, 0, 1, 0, 0, 0, 4, 0, 1, 0, 1, 0, 0, 0, 5, 0]
+    ]
+  },
+  hiphop: {
+    bpm: 90,
+    swing: 34,
+    grid: [
+      [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      [1, 0, 0, 1, 0, 0, 0, 2, 0, 0, 4, 0, 0, 0, 5, 0]
+    ]
+  },
+  lofi: {
+    bpm: 78,
+    swing: 44,
+    grid: [
+      [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [1, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0]
+    ]
+  }
+};
+
+function bootStepSequencer() {
+  const root = document.getElementById("sequencer");
+  const gridEl = document.getElementById("seq-grid");
+  const playBtn = document.getElementById("seq-play");
+  const bpmInput = document.getElementById("seq-bpm");
+  const bpmValEl = document.getElementById("seq-bpm-val");
+  const swingKnob = document.getElementById("seq-swing-knob");
+  const swingValEl = document.getElementById("seq-swing-val");
+  const shareBtn = document.getElementById("seq-share");
+  if (!root || !gridEl || !playBtn || !bpmInput || !swingKnob) return;
+
+  const state = {
+    bpm: 124,
+    swing: 14,
+    volumes: SEQ_TRACKS.map((t) => t.defaultVol),
+    mutes: SEQ_TRACKS.map(() => false),
+    grid: SEQ_PRESETS.house.grid.map((row) => row.slice()),
+    activeBassNote: 1
+  };
+
+  let seqCtx = null;
+  let masterGain = null;
+  let noiseBuffer = null;
+  let activeOpenHatGain = null;
+
+  let isPlaying = false;
+  let currentStep = 0;
+  let nextNoteTime = 0;
+  let schedulerId = null;
+  let uiRafId = null;
+  let activeUiStep = -1;
+  const playheadQueue = [];
+
+  function ensureAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!seqCtx) {
+      seqCtx = new AudioCtx();
+      masterGain = seqCtx.createGain();
+      masterGain.gain.value = 0.85;
+      masterGain.connect(seqCtx.destination);
+
+      const len = seqCtx.sampleRate;
+      noiseBuffer = seqCtx.createBuffer(1, len, seqCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+    }
+    if (seqCtx.state === "suspended") {
+      seqCtx.resume();
+    }
+    return seqCtx;
+  }
+
+  function synthKick(time, vol) {
+    const osc = seqCtx.createOscillator();
+    const gain = seqCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(155, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+
+    gain.gain.setValueAtTime(Math.max(0.001, 0.95 * vol), time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(time);
+    osc.stop(time + 0.34);
+  }
+
+  function synthSnare(time, vol) {
+    const noise = seqCtx.createBufferSource();
+    noise.buffer = noiseBuffer;
+    const hp = seqCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(1050, time);
+    const noiseGain = seqCtx.createGain();
+    noiseGain.gain.setValueAtTime(Math.max(0.001, 0.65 * vol), time);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+    noise.connect(hp);
+    hp.connect(noiseGain);
+    noiseGain.connect(masterGain);
+    noise.start(time);
+    noise.stop(time + 0.17);
+
+    const tone = seqCtx.createOscillator();
+    const toneGain = seqCtx.createGain();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(190, time);
+    tone.frequency.exponentialRampToValueAtTime(115, time + 0.08);
+    toneGain.gain.setValueAtTime(Math.max(0.001, 0.42 * vol), time);
+    toneGain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+    tone.connect(toneGain);
+    toneGain.connect(masterGain);
+    tone.start(time);
+    tone.stop(time + 0.12);
+  }
+
+  function synthClap(time, vol) {
+    const offsets = [0, 0.011, 0.022, 0.034];
+    offsets.forEach((off, idx) => {
+      const t = time + off;
+      const noise = seqCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const bp = seqCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1350, t);
+      bp.Q.setValueAtTime(1.4, t);
+
+      const gain = seqCtx.createGain();
+      const dur = idx === offsets.length - 1 ? 0.16 : 0.024;
+      gain.gain.setValueAtTime(Math.max(0.001, 0.55 * vol), t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(bp);
+      bp.connect(gain);
+      gain.connect(masterGain);
+      noise.start(t);
+      noise.stop(t + dur + 0.01);
+    });
+  }
+
+  function synthHiHat(time, vol, isOpen) {
+    if (!isOpen && activeOpenHatGain) {
+      try {
+        activeOpenHatGain.gain.cancelScheduledValues(time);
+        activeOpenHatGain.gain.setValueAtTime(Math.max(0.001, activeOpenHatGain.gain.value), time);
+        activeOpenHatGain.gain.exponentialRampToValueAtTime(0.001, time + 0.015);
+      } catch {
+        // Ignore if previous node already finished
+      }
+    }
+
+    const noise = seqCtx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const hp = seqCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(isOpen ? 6800 : 7600, time);
+
+    const gain = seqCtx.createGain();
+    const decay = isOpen ? 0.34 : 0.055;
+    gain.gain.setValueAtTime(Math.max(0.001, (isOpen ? 0.42 : 0.38) * vol), time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+
+    noise.connect(hp);
+    hp.connect(gain);
+    gain.connect(masterGain);
+    noise.start(time);
+    noise.stop(time + decay + 0.02);
+
+    if (isOpen) {
+      activeOpenHatGain = gain;
+    }
+  }
+
+  function synthBass(time, vol, noteIndex) {
+    const note = SEQ_BASS_NOTES[Math.max(0, Math.min(SEQ_BASS_NOTES.length - 1, noteIndex - 1))];
+    const osc = seqCtx.createOscillator();
+    const filter = seqCtx.createBiquadFilter();
+    const gain = seqCtx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(note.freq, time);
+
+    filter.type = "lowpass";
+    filter.Q.setValueAtTime(3.5, time);
+    filter.frequency.setValueAtTime(580, time);
+    filter.frequency.exponentialRampToValueAtTime(165, time + 0.22);
+
+    gain.gain.setValueAtTime(Math.max(0.001, 0.5 * vol), time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.27);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    osc.start(time);
+    osc.stop(time + 0.29);
+  }
+
+  function triggerTrack(trackIdx, time, cellValue) {
+    if (state.mutes[trackIdx] || !cellValue) return;
+    const vol = state.volumes[trackIdx] / 100;
+    if (vol <= 0.001) return;
+    const id = SEQ_TRACKS[trackIdx].id;
+
+    if (id === "kick") synthKick(time, vol);
+    else if (id === "snare") synthSnare(time, vol);
+    else if (id === "clap") synthClap(time, vol);
+    else if (id === "ch") synthHiHat(time, vol, false);
+    else if (id === "oh") synthHiHat(time, vol, true);
+    else if (id === "bass") synthBass(time, vol, cellValue);
+  }
+
+  function previewCell(trackIdx, cellValue) {
+    if (isPlaying || !cellValue) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    triggerTrack(trackIdx, ctx.currentTime + 0.005, cellValue);
+  }
+
+  function scheduleStep(step, stepBaseTime, stepSec) {
+    const swingOffset = step % 2 === 1 ? (state.swing / 100) * stepSec : 0;
+    const eventTime = stepBaseTime + swingOffset;
+
+    for (let r = 0; r < SEQ_TRACKS.length; r++) {
+      const val = state.grid[r][step];
+      if (val) triggerTrack(r, eventTime, val);
+    }
+    playheadQueue.push({ step, time: eventTime });
+  }
+
+  function schedulerTick() {
+    if (!isPlaying || !seqCtx) return;
+    const stepSec = 60 / state.bpm / 4;
+    while (nextNoteTime < seqCtx.currentTime + 0.1) {
+      scheduleStep(currentStep, nextNoteTime, stepSec);
+      nextNoteTime += stepSec;
+      currentStep = (currentStep + 1) % SEQ_STEPS;
+    }
+  }
+
+  const headerNums = [];
+  const rowCellEls = SEQ_TRACKS.map(() => []);
+  const rowEls = [];
+  const muteEls = [];
+  const volEls = [];
+  let bassNoteEls = [];
+
+  function setUiStep(step) {
+    if (step === activeUiStep) return;
+    if (activeUiStep >= 0) {
+      headerNums[activeUiStep]?.classList.remove("is-current");
+      rowCellEls.forEach((cells) => cells[activeUiStep]?.classList.remove("is-playing"));
+    }
+    activeUiStep = step;
+    if (activeUiStep >= 0) {
+      headerNums[activeUiStep]?.classList.add("is-current");
+      rowCellEls.forEach((cells) => cells[activeUiStep]?.classList.add("is-playing"));
+    }
+  }
+
+  function syncPlayheadUi() {
+    if (!isPlaying || !seqCtx) return;
+    const now = seqCtx.currentTime;
+    while (playheadQueue.length && playheadQueue[0].time <= now + 0.01) {
+      setUiStep(playheadQueue.shift().step);
+    }
+    uiRafId = requestAnimationFrame(syncPlayheadUi);
+  }
+
+  function startPlayback() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    isPlaying = true;
+    currentStep = 0;
+    playheadQueue.length = 0;
+    nextNoteTime = ctx.currentTime + 0.04;
+    playBtn.textContent = "■ Stop";
+    playBtn.setAttribute("aria-pressed", "true");
+    schedulerId = setInterval(schedulerTick, 25);
+    schedulerTick();
+    uiRafId = requestAnimationFrame(syncPlayheadUi);
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    if (schedulerId) clearInterval(schedulerId);
+    schedulerId = null;
+    if (uiRafId) cancelAnimationFrame(uiRafId);
+    uiRafId = null;
+    playheadQueue.length = 0;
+    setUiStep(-1);
+    playBtn.textContent = "▶ Play";
+    playBtn.setAttribute("aria-pressed", "false");
+  }
+
+  function updateSwingUi() {
+    if (swingValEl) swingValEl.textContent = `${state.swing}%`;
+    swingKnob.setAttribute("aria-valuenow", String(state.swing));
+    const dial = swingKnob.querySelector(".seq-knob__dial");
+    if (dial) {
+      const angle = -135 + (state.swing / 60) * 270;
+      dial.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+    }
+  }
+
+  function updateBpmUi() {
+    bpmInput.value = String(state.bpm);
+    if (bpmValEl) bpmValEl.textContent = `${state.bpm} BPM`;
+  }
+
+  function clearPresetHighlights() {
+    root.querySelectorAll("[data-preset]").forEach((btn) => btn.classList.remove("is-active"));
+  }
+
+  function refreshGridUi() {
+    for (let r = 0; r < SEQ_TRACKS.length; r++) {
+      const isBass = Boolean(SEQ_TRACKS[r].isBass);
+      rowEls[r]?.classList.toggle("is-muted", state.mutes[r]);
+      if (muteEls[r]) {
+        muteEls[r].classList.toggle("is-muted", state.mutes[r]);
+        muteEls[r].setAttribute("aria-pressed", String(state.mutes[r]));
+      }
+      if (volEls[r]) volEls[r].value = String(state.volumes[r]);
+
+      for (let s = 0; s < SEQ_STEPS; s++) {
+        const val = state.grid[r][s];
+        const cell = rowCellEls[r][s];
+        if (!cell) continue;
+        cell.classList.toggle("is-on", val > 0);
+        cell.setAttribute("aria-pressed", String(val > 0));
+        if (isBass) {
+          cell.textContent = val > 0 ? SEQ_BASS_NOTES[val - 1]?.label || "A1" : "";
+        }
+      }
+    }
+    bassNoteEls.forEach((btn, idx) => {
+      btn.classList.toggle("is-active", idx + 1 === state.activeBassNote);
+    });
+  }
+
+  function buildGridDom() {
+    gridEl.replaceChildren();
+
+    const header = document.createElement("div");
+    header.className = "seq-header";
+    const headLabel = document.createElement("span");
+    headLabel.className = "seq-header__label";
+    headLabel.textContent = "Track / Vol";
+    header.appendChild(headLabel);
+
+    for (let s = 0; s < SEQ_STEPS; s++) {
+      const num = document.createElement("span");
+      num.className = "seq-step-num" + (s % 4 === 0 ? " is-downbeat" : "");
+      num.textContent = String(s + 1);
+      header.appendChild(num);
+      headerNums.push(num);
+    }
+    gridEl.appendChild(header);
+
+    SEQ_TRACKS.forEach((track, r) => {
+      const row = document.createElement("div");
+      row.className = "seq-row";
+      row.dataset.track = track.id;
+
+      const ctrl = document.createElement("div");
+      ctrl.className = "seq-track-ctrl";
+
+      const top = document.createElement("div");
+      top.className = "seq-track-ctrl__top";
+
+      const name = document.createElement("span");
+      name.className = "seq-track-name";
+      name.textContent = track.name;
+
+      const muteBtn = document.createElement("button");
+      muteBtn.type = "button";
+      muteBtn.className = "seq-mute";
+      muteBtn.textContent = "M";
+      muteBtn.title = `Mute ${track.name}`;
+      muteBtn.setAttribute("aria-pressed", "false");
+      muteBtn.addEventListener("click", () => {
+        state.mutes[r] = !state.mutes[r];
+        refreshGridUi();
+      });
+
+      const volSlider = document.createElement("input");
+      volSlider.type = "range";
+      volSlider.min = "0";
+      volSlider.max = "100";
+      volSlider.value = String(state.volumes[r]);
+      volSlider.className = "seq-vol";
+      volSlider.setAttribute("aria-label", `${track.name} volume`);
+      volSlider.addEventListener("input", () => {
+        state.volumes[r] = Number(volSlider.value);
+      });
+
+      top.appendChild(name);
+      top.appendChild(muteBtn);
+      top.appendChild(volSlider);
+      ctrl.appendChild(top);
+
+      if (track.isBass) {
+        const notesRow = document.createElement("div");
+        notesRow.className = "seq-bass-notes";
+        bassNoteEls = SEQ_BASS_NOTES.map((note, idx) => {
+          const nBtn = document.createElement("button");
+          nBtn.type = "button";
+          nBtn.className = "seq-note-btn";
+          nBtn.textContent = note.label;
+          nBtn.title = `Select bass note ${note.label}`;
+          nBtn.addEventListener("click", () => {
+            state.activeBassNote = idx + 1;
+            refreshGridUi();
+            previewCell(r, state.activeBassNote);
+          });
+          notesRow.appendChild(nBtn);
+          return nBtn;
+        });
+        ctrl.appendChild(notesRow);
+      }
+
+      row.appendChild(ctrl);
+
+      for (let s = 0; s < SEQ_STEPS; s++) {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "seq-cell" + (Math.floor(s / 4) % 2 === 1 ? " is-bar-alt" : "");
+        cell.setAttribute("aria-label", `${track.name} step ${s + 1}`);
+        cell.setAttribute("aria-pressed", "false");
+
+        cell.addEventListener("click", (e) => {
+          clearPresetHighlights();
+          if (track.isBass) {
+            const cur = state.grid[r][s];
+            if (e.shiftKey && cur > 0) {
+              state.grid[r][s] = (cur % SEQ_BASS_NOTES.length) + 1;
+            } else if (cur === 0 || cur !== state.activeBassNote) {
+              state.grid[r][s] = state.activeBassNote;
+            } else {
+              state.grid[r][s] = 0;
+            }
+          } else {
+            state.grid[r][s] = state.grid[r][s] ? 0 : 1;
+          }
+          refreshGridUi();
+          previewCell(r, state.grid[r][s]);
+        });
+
+        if (track.isBass) {
+          cell.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            clearPresetHighlights();
+            const cur = state.grid[r][s];
+            state.grid[r][s] = cur ? (cur % SEQ_BASS_NOTES.length) + 1 : state.activeBassNote;
+            refreshGridUi();
+            previewCell(r, state.grid[r][s]);
+          });
+        }
+
+        row.appendChild(cell);
+        rowCellEls[r].push(cell);
+      }
+
+      rowEls.push(row);
+      muteEls.push(muteBtn);
+      volEls.push(volSlider);
+      gridEl.appendChild(row);
+    });
+  }
+
+  function encodeBeat() {
+    const payload = {
+      b: state.bpm,
+      s: state.swing,
+      v: state.volumes,
+      m: state.mutes.map((m) => (m ? 1 : 0)),
+      g: state.grid
+    };
+    return btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function tryLoadBeatFromUrl() {
+    const raw = new URLSearchParams(window.location.search).get("beat");
+    if (!raw) return false;
+    try {
+      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+      const parsed = JSON.parse(atob(b64));
+      if (!parsed || !Array.isArray(parsed.g) || parsed.g.length !== SEQ_TRACKS.length) return false;
+      state.bpm = Math.max(60, Math.min(160, Number(parsed.b) || 124));
+      state.swing = Math.max(0, Math.min(60, Number(parsed.s) || 0));
+      if (Array.isArray(parsed.v) && parsed.v.length === SEQ_TRACKS.length) {
+        state.volumes = parsed.v.map((v) => Math.max(0, Math.min(100, Number(v) || 0)));
+      }
+      if (Array.isArray(parsed.m) && parsed.m.length === SEQ_TRACKS.length) {
+        state.mutes = parsed.m.map((m) => Boolean(m));
+      }
+      state.grid = parsed.g.map((row, r) =>
+        Array.from({ length: SEQ_STEPS }, (_, s) => {
+          const val = Number(Array.isArray(row) ? row[s] : 0) || 0;
+          return SEQ_TRACKS[r].isBass ? Math.max(0, Math.min(SEQ_BASS_NOTES.length, val)) : (val ? 1 : 0);
+        })
+      );
+      clearPresetHighlights();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (isPlaying) stopPlayback();
+    else startPlayback();
+  });
+
+  bpmInput.addEventListener("input", () => {
+    state.bpm = Number(bpmInput.value);
+    updateBpmUi();
+  });
+
+  // Swing knob drag, scroll, and keyboard interaction
+  let knobDrag = null;
+  swingKnob.addEventListener("pointerdown", (e) => {
+    swingKnob.setPointerCapture(e.pointerId);
+    knobDrag = { pointerId: e.pointerId, startY: e.clientY, startX: e.clientX, startSwing: state.swing };
+  });
+  swingKnob.addEventListener("pointermove", (e) => {
+    if (!knobDrag || e.pointerId !== knobDrag.pointerId) return;
+    const delta = (knobDrag.startY - e.clientY) + (e.clientX - knobDrag.startX) * 0.5;
+    state.swing = Math.max(0, Math.min(60, Math.round(knobDrag.startSwing + delta * 0.45)));
+    updateSwingUi();
+  });
+  const endKnob = (e) => {
+    if (!knobDrag || e.pointerId !== knobDrag.pointerId) return;
+    knobDrag = null;
+  };
+  swingKnob.addEventListener("pointerup", endKnob);
+  swingKnob.addEventListener("pointercancel", endKnob);
+  swingKnob.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    state.swing = Math.max(0, Math.min(60, state.swing + (e.deltaY < 0 ? 2 : -2)));
+    updateSwingUi();
+  }, { passive: false });
+  swingKnob.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+      e.preventDefault();
+      state.swing = Math.min(60, state.swing + 2);
+      updateSwingUi();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      state.swing = Math.max(0, state.swing - 2);
+      updateSwingUi();
+    }
+  });
+
+  root.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = SEQ_PRESETS[btn.dataset.preset];
+      if (!preset) return;
+      state.bpm = preset.bpm;
+      state.swing = preset.swing;
+      state.grid = preset.grid.map((row) => row.slice());
+      state.mutes = SEQ_TRACKS.map(() => false);
+      clearPresetHighlights();
+      btn.classList.add("is-active");
+      updateBpmUi();
+      updateSwingUi();
+      refreshGridUi();
+    });
+  });
+
+  root.querySelector('[data-seq-action="clear"]')?.addEventListener("click", () => {
+    clearPresetHighlights();
+    state.grid = SEQ_TRACKS.map(() => Array(SEQ_STEPS).fill(0));
+    refreshGridUi();
+  });
+
+  if (shareBtn) {
+    shareBtn.addEventListener("click", async () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("beat", encodeBeat());
+      url.hash = "sequencer";
+      window.history.replaceState(null, "", url.toString());
+      try {
+        await navigator.clipboard?.writeText(url.toString());
+        shareBtn.textContent = "Copied Link!";
+      } catch {
+        shareBtn.textContent = "URL Updated!";
+      }
+      setTimeout(() => {
+        shareBtn.textContent = "Share Beat ↗";
+      }, 1800);
+    });
+  }
+
+  buildGridDom();
+  tryLoadBeatFromUrl();
+  updateBpmUi();
+  updateSwingUi();
+  refreshGridUi();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const page = document.body.dataset.page;
   let activeWeekNum;
@@ -1191,7 +1872,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (page === "home") {
     activeWeekNum = bootWeekView(false);
     initHomeExtras(getLatestWeek());
-    boot404Game();
+    bootStepSequencer();
   } else if (page === "week") {
     activeWeekNum = bootWeekView(true);
   } else if (page === "archive") {
