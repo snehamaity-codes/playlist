@@ -1029,6 +1029,7 @@ const SOCIAL_ICONS = {
   ytmusic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 4.3a7.7 7.7 0 1 1 0 15.4 7.7 7.7 0 0 1 0-15.4zm-2.4 3.4v8.6l7-4.3z"/></svg>',
   youtube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.3 5.8a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.6V17h16V7.6l-8 5.4z"/></svg>'
 };
 
@@ -1044,12 +1045,18 @@ function initFooter() {
   if (linkList) linkList.replaceChildren();
   socials.forEach((s) => {
     if (!s.url) return;
+    const isMail = s.url.startsWith("mailto:");
+    const tooltip = isMail ? s.url.replace(/^mailto:/, "") : s.name;
     if (iconRow) {
       const li = document.createElement("li");
       const a = document.createElement("a");
-      a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.href = s.url;
+      if (!isMail) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
       a.setAttribute("aria-label", s.name);
-      a.title = s.name;
+      a.title = tooltip;
       a.innerHTML = SOCIAL_ICONS[s.icon] || SOCIAL_ICONS.mail; // constant strings only
       li.appendChild(a);
       iconRow.appendChild(li);
@@ -1057,7 +1064,12 @@ function initFooter() {
     if (linkList) {
       const li = document.createElement("li");
       const a = document.createElement("a");
-      a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.href = s.url;
+      if (!isMail) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+      a.title = tooltip;
       a.textContent = s.name;
       li.appendChild(a);
       linkList.appendChild(li);

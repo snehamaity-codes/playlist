@@ -52,10 +52,11 @@ window.ALL_TIME_COLLECTION = [
 ];
 
 // Footer links. Add your own, then they show up in the footer icons and the SOCIALS column.
-//   icon = ytmusic | youtube | instagram | mail
+//   icon = ytmusic | youtube | instagram | x | mail
 window.SITE = {
   socials: [
-    { name: "YouTube Music", icon: "ytmusic", url: "https://music.youtube.com" }
-    // { name: "Instagram", icon: "instagram", url: "https://instagram.com/your_handle" },
+    { name: "YouTube Music", icon: "ytmusic", url: "https://music.youtube.com" },
+    { name: "X (@sneha_does)", icon: "x", url: "https://x.com/sneha_does" },
+    { name: "Email", icon: "mail", url: "mailto:snehamaity.official@gmail.com" }
   ]
 };
