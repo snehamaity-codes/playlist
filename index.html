@@ -12,8 +12,8 @@
     rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/components.css?v=4">
-  <link rel="stylesheet" href="css/pages.css?v=4">
+  <link rel="stylesheet" href="css/components.css?v=9">
+  <link rel="stylesheet" href="css/pages.css?v=9">
 </head>
 
 <body id="top" data-page="home">
@@ -60,28 +60,63 @@
           </div>
         </div>
 
-        <div id="crate-game" class="crate-game">
-          <div class="crate-game__hud">
-            <span>Crate Catcher</span>
-            <span>Score: <strong id="crate-score" class="crate-game__score">0</strong></span>
-            <span>Best: <strong id="crate-best" class="crate-game__score">0</strong></span>
+        <section class="tracklist-panel" aria-label="Tracklist index">
+          <div class="tracklist-panel__header">
+            <h2 class="tracklist-panel__title">chatpate gaane of this week</h2>
+            <button id="sfx-toggle" class="btn-pill btn-pill--ghost" type="button" aria-pressed="false">SFX: OFF</button>
           </div>
-          <div id="crate-arena" class="crate-game__arena" aria-label="Crate Catcher mini-game">
-            <div id="crate-basket" class="crate-basket"></div>
-            <div id="crate-overlay" class="crate-game__overlay">
-              <p data-game-msg>Move your pointer or finger across the box to catch falling vinyl.</p>
-              <button id="crate-start" class="btn-pill" type="button">Start Catching</button>
-            </div>
-          </div>
-        </div>
+          <div id="tracklist-grid" class="tracklist-grid"></div>
+        </section>
       </section>
 
-      <section class="tracklist-panel" aria-label="Tracklist index">
-        <div class="tracklist-panel__header">
-          <h2 class="tracklist-panel__title">Inside This Crate</h2>
-          <button id="sfx-toggle" class="btn-pill btn-pill--ghost" type="button" aria-pressed="false">SFX: OFF</button>
+      <section id="sequencer" class="sequencer" aria-label="16-step beat machine">
+        <div class="sequencer__top">
+          <div class="sequencer__title-wrap">
+            <span class="week-eyebrow">16-Step Synth</span>
+            <h2 class="sequencer__title">Beat pe Booty</h2>
+          </div>
+
+          <div class="sequencer__presets" role="group" aria-label="Starter patterns">
+            <button class="seq-preset is-active" type="button" data-preset="house">House</button>
+            <button class="seq-preset" type="button" data-preset="hiphop">Hip-Hop</button>
+            <button class="seq-preset" type="button" data-preset="lofi">Lo-Fi</button>
+            <button class="seq-preset seq-preset--ghost" type="button" data-seq-action="clear">Clear</button>
+          </div>
         </div>
-        <div id="tracklist-grid" class="tracklist-grid"></div>
+
+        <div class="sequencer__transport">
+          <button id="seq-play" class="btn-pill" type="button" aria-pressed="false">▶ Play</button>
+
+          <label class="seq-control">
+            <span class="seq-control__label">Tempo</span>
+            <input id="seq-bpm" class="seq-slider" type="range" min="60" max="160" value="124">
+            <strong id="seq-bpm-val" class="seq-control__val">124 BPM</strong>
+          </label>
+
+          <div class="seq-swing">
+            <span class="seq-control__label">Swing</span>
+            <div
+              id="seq-swing-knob"
+              class="seq-knob"
+              role="slider"
+              tabindex="0"
+              aria-label="Swing percentage"
+              aria-valuemin="0"
+              aria-valuemax="60"
+              aria-valuenow="14"
+              title="Drag up/down or use arrow keys to adjust swing"
+            >
+              <span class="seq-knob__dial" aria-hidden="true"><span class="seq-knob__dot"></span></span>
+            </div>
+            <strong id="seq-swing-val" class="seq-control__val">14%</strong>
+          </div>
+
+          <button id="seq-share" class="btn-pill btn-pill--secondary" type="button">Share Beat ↗</button>
+        </div>
+
+        <div class="sequencer__grid-wrap">
+          <div id="seq-grid" class="seq-grid" role="grid" aria-label="16-step drum and bass grid"></div>
+        </div>
       </section>
 
       <section id="week-missing" class="about-panel" hidden>
@@ -133,8 +168,8 @@
     </div>
   </main>
 
-  <script src="data/weeks.js"></script>
-  <script src="js/app.js"></script>
+  <script src="data/weeks.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 
 </html>
